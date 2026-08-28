@@ -2,6 +2,8 @@
 // NOTE: this resets on every deploy/cold start. Swap for a real store
 // (Vercel Marketplace Postgres/Redis) once the flow is validated.
 
+import type { Category } from "./pricing";
+
 export type BookingDraft = {
   origin?: string;
   destination?: string;
@@ -11,10 +13,21 @@ export type BookingDraft = {
   contactPhone?: string;
 };
 
+export type QuoteDraft = {
+  category?: Category;
+  actualWeightKg?: string;
+  bulkySizeFt?: string;
+  declaredValueMmk?: string;
+};
+
+type QuoteStepField = "actualWeightKg" | "bulkySizeFt" | "declaredValueMmk";
+
 export type SessionState = {
-  mode: "idle" | "booking" | "tracking";
+  mode: "idle" | "booking" | "quote";
   bookingStep?: keyof BookingDraft;
   booking?: BookingDraft;
+  quoteStep?: QuoteStepField;
+  quote?: QuoteDraft;
 };
 
 const sessions = new Map<string, SessionState>();
@@ -27,6 +40,8 @@ const BOOKING_STEPS: (keyof BookingDraft)[] = [
   "contactName",
   "contactPhone",
 ];
+
+const QUOTE_STEPS: QuoteStepField[] = ["actualWeightKg", "bulkySizeFt", "declaredValueMmk"];
 
 export function getSession(psid: string): SessionState {
   let s = sessions.get(psid);
@@ -70,3 +85,27 @@ export function saveBooking(psid: string, booking: BookingDraft) {
   bookings.push({ ...booking, psid, createdAt: new Date().toISOString() });
   console.log("New cargo booking request:", bookings[bookings.length - 1]);
 }
+
+export function startQuote(psid: string, category: Category): SessionState {
+  const s: SessionState = {
+    mode: "quote",
+    quoteStep: QUOTE_STEPS[0],
+    quote: { category },
+  };
+  sessions.set(psid, s);
+  return s;
+}
+
+export function nextQuoteStep(psid: string): QuoteStepField | null {
+  const s = getSession(psid);
+  const idx = s.quoteStep ? QUOTE_STEPS.indexOf(s.quoteStep) : -1;
+  const next = QUOTE_STEPS[idx + 1];
+  s.quoteStep = next;
+  return next ?? null;
+}
+
+export const QUOTE_PROMPTS: Record<QuoteStepField, string> = {
+  actualWeightKg: "ပစ္စည်းရဲ့ အလေးချိန် ဘယ်လောက်ရှိလဲ (kg)? ဂဏန်းသက်သက် ပို့ပေးပါ (ဥပမာ- 2.5)။",
+  bulkySizeFt: "ပစ္စည်းက အကျယ်အဝန်းကြီးလား (ဥပမာ- ဘီး၊ အိတ်ကြီး)? ဒီလိုဆိုရင် တစ်ဖက် အလျား (ပေ) ကို ပို့ပေးပါ (ဥပမာ- 1 / 1.5 / 2)။ မကြီးရင် \"မရှိ\" လို့ ပို့ပါ။",
+  declaredValueMmk: "ပစ္စည်းရဲ့ တန်ဖိုး ဘယ်လောက်ရှိလဲ (ကျပ်ဖြင့်)? ဂဏန်းသက်သက် ပို့ပေးပါ (ဥပမာ- 150000)။",
+};

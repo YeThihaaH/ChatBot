@@ -6,11 +6,16 @@ import {
   nextBookingStep,
   saveBooking,
   resetSession,
+  startQuote,
+  nextQuoteStep,
   BOOKING_PROMPTS,
+  QUOTE_PROMPTS,
   type BookingDraft,
+  type QuoteDraft,
 } from "@/lib/session";
 import { lookupTracking, extractTrackingNumber } from "@/lib/tracking";
 import { generateAssistantReply } from "@/lib/ai";
+import { computeQuote, CATEGORY_LABELS, type Category } from "@/lib/pricing";
 
 export const runtime = "nodejs";
 
@@ -65,6 +70,12 @@ export async function POST(req: NextRequest) {
   return new NextResponse("EVENT_RECEIVED", { status: 200 });
 }
 
+const CATEGORY_PAYLOADS: Record<string, Category> = {
+  QUOTE_CAT_ORDINARY: "ordinary",
+  QUOTE_CAT_ELECTRONICS: "electronics_medicine",
+  QUOTE_CAT_SHOES: "shoes_toys_cosmetics",
+};
+
 async function handlePayload(psid: string, payload: string) {
   if (payload === "GET_STARTED" || payload === "MENU") {
     await sendMainMenu(psid);
@@ -73,6 +84,15 @@ async function handlePayload(psid: string, payload: string) {
   if (payload === "START_BOOKING") {
     startBooking(psid);
     await sendText(psid, BOOKING_PROMPTS.origin);
+    return;
+  }
+  if (payload === "START_QUOTE") {
+    await sendCategoryOptions(psid);
+    return;
+  }
+  if (payload in CATEGORY_PAYLOADS) {
+    startQuote(psid, CATEGORY_PAYLOADS[payload]);
+    await sendText(psid, QUOTE_PROMPTS.actualWeightKg);
     return;
   }
   if (payload === "TRACK_SHIPMENT") {
@@ -112,8 +132,20 @@ async function handleMessage(psid: string, text: string) {
     return;
   }
 
-  // Intent: booking / quote
-  if (/\b(book|booking|quote|quotation|ship\b|shipment request)\b/.test(lower)) {
+  // Mid-flow: quote
+  if (session.mode === "quote") {
+    await continueQuote(psid, trimmed);
+    return;
+  }
+
+  // Intent: price quote
+  if (/\b(quote|quotation|price|ဈေး|ဘယ်လောက်ကျ)\b/i.test(lower)) {
+    await sendCategoryOptions(psid);
+    return;
+  }
+
+  // Intent: booking
+  if (/\b(book|booking|ship\b|shipment request|ဘွတ်ကင်)\b/i.test(lower)) {
     startBooking(psid);
     await sendText(psid, "ကောင်းပါတယ်၊ ကုန်ပစ္စည်းပို့ဆောင်မှု ဘွတ်ကင်စလိုက်ကြရအောင်။ " + BOOKING_PROMPTS.origin);
     return;
@@ -175,7 +207,98 @@ async function continueBooking(psid: string, text: string) {
 async function sendMainMenu(psid: string) {
   await sendQuickReplies(psid, "မင်္ဂလာပါ! ဘာများကူညီပေးရမလဲ?", [
     { title: "📦 ကုန်ပစ္စည်းလိုက်ကြည့်ရန်", payload: "TRACK_SHIPMENT" },
-    { title: "🚚 ဘွတ်ကင် / ဈေးနှုန်းယူရန်", payload: "START_BOOKING" },
+    { title: "💰 ဈေးနှုန်းတွက်ရန်", payload: "START_QUOTE" },
+    { title: "🚚 ဘွတ်ကင်လုပ်ရန်", payload: "START_BOOKING" },
     { title: "🧑 လူသားနှင့်ပြောရန်", payload: "TALK_TO_HUMAN" },
   ]);
+}
+
+async function sendCategoryOptions(psid: string) {
+  await sendQuickReplies(psid, "ပစ္စည်းအမျိုးအစား ဘယ်ဟာလဲ?", [
+    { title: CATEGORY_LABELS.ordinary, payload: "QUOTE_CAT_ORDINARY" },
+    { title: CATEGORY_LABELS.electronics_medicine, payload: "QUOTE_CAT_ELECTRONICS" },
+    { title: CATEGORY_LABELS.shoes_toys_cosmetics, payload: "QUOTE_CAT_SHOES" },
+  ]);
+}
+
+function parseNumber(text: string): number | null {
+  const cleaned = text.trim().replace(/,/g, "");
+  const n = Number(cleaned);
+  return Number.isFinite(n) && cleaned !== "" ? n : null;
+}
+
+async function continueQuote(psid: string, text: string) {
+  const session = getSession(psid);
+  const step = session.quoteStep;
+  if (!step || !session.quote) {
+    resetSession(psid);
+    await sendText(psid, "အစကနေပြန်စလိုက်ကြရအောင် — ဈေးနှုန်းသိရန် \"quote\" လို့ ပို့ပေးပါ။");
+    return;
+  }
+
+  const quote = session.quote as QuoteDraft;
+
+  if (step === "bulkySizeFt") {
+    const skip = ["မရှိ", "no", "none", "n/a"].includes(text.trim().toLowerCase());
+    if (!skip) {
+      const n = parseNumber(text);
+      if (n === null) {
+        await sendText(
+          psid,
+          "ပေနံပါတ်ကို ဂဏန်းဖြင့် ပို့ပေးပါ (ဥပမာ- 1.5)၊ မကြီးရင် \"မရှိ\" လို့ ပို့ပါ။"
+        );
+        return;
+      }
+      quote.bulkySizeFt = String(n);
+    }
+  } else {
+    const n = parseNumber(text);
+    if (n === null) {
+      await sendText(psid, "ဂဏန်းသက်သက် ပို့ပေးပါ။");
+      return;
+    }
+    quote[step] = String(n);
+  }
+
+  const next = nextQuoteStep(psid);
+  if (next) {
+    await sendText(psid, QUOTE_PROMPTS[next]);
+    return;
+  }
+
+  // All fields collected — compute the quote.
+  const result = computeQuote({
+    category: quote.category as Category,
+    actualWeightKg: Number(quote.actualWeightKg),
+    bulkySizeFt: quote.bulkySizeFt ? Number(quote.bulkySizeFt) : undefined,
+    declaredValueMmk: Number(quote.declaredValueMmk),
+  });
+
+  resetSession(psid);
+
+  if (result.status === "value_too_high") {
+    await sendText(
+      psid,
+      `ပစ္စည်းတန်ဖိုးက ၁၀ သိန်းအထက်ဖြစ်နေလို့ (${result.declaredValueMmk.toLocaleString()} ကျပ်) ဈေးနှုန်းနှင့် ပစ္စည်းအာမခံကိစ္စများကို admin နှင့် တိုက်ရိုက်ဆွေးနွေးရပါမယ်။ အဖွဲ့ဝင်တစ်ဦးက မကြာမီ ဆက်သွယ်ပါမယ်။`
+    );
+    return;
+  }
+
+  if (result.status === "oversized") {
+    await sendText(
+      psid,
+      `ပစ္စည်းအရွယ်အစားက ၂ ပေ ပတ်လည်ထက်ကြီးနေလို့ သယ်ဆောင်နိုင်မလား admin ကပဲ ဆုံးဖြတ်ပေးရပါမယ်။ အဖွဲ့ဝင်တစ်ဦးက မကြာမီ ဆက်သွယ်ပါမယ်။`
+    );
+    return;
+  }
+
+  const rateLine =
+    result.ratePerKg !== null
+      ? `(${result.chargeableKg}kg × ${result.ratePerKg}B/kg)`
+      : "(1kg အောက် flat rate)";
+
+  await sendText(
+    psid,
+    `ခန့်မှန်းဈေးနှုန်း: ${result.priceBaht.toLocaleString()} ဘတ် ${rateLine}\n\nဒါက ခန့်မှန်းဈေးနှုန်းပါ — ကျသင့်ငွေ အတည်ပြုပြီး ဘွတ်ကင်ဆက်လုပ်ချင်ရင် "book" လို့ ပို့ပေးပါ။`
+  );
 }
