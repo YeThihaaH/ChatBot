@@ -56,12 +56,12 @@ export function nextBookingStep(psid: string): keyof BookingDraft | null {
 }
 
 export const BOOKING_PROMPTS: Record<keyof BookingDraft, string> = {
-  origin: "What's the pickup location (city/port)?",
-  destination: "What's the destination (city/port)?",
-  cargoType: "What kind of cargo is it (e.g. general goods, container, perishable)?",
-  weightKg: "Roughly how much does it weigh, in kg?",
-  contactName: "What name should we use for this booking?",
-  contactPhone: "Last thing — what's the best phone number to reach you?",
+  origin: "ကုန်ပစ္စည်းယူရမည့်နေရာ (မြို့/ဆိပ်ကမ်း) ကို ပြောပြပါ။",
+  destination: "ပို့ဆောင်ရမည့် ဦးတည်ရာနေရာ (မြို့/ဆိပ်ကမ်း) ကို ပြောပြပါ။",
+  cargoType: "ဘယ်လိုကုန်ပစ္စည်းအမျိုးအစားလဲ (ဥပမာ- အထွေထွေကုန်ပစ္စည်း၊ ကွန်တိန်နာ၊ ပျက်စီးလွယ်ကုန်ပစ္စည်း)?",
+  weightKg: "အလေးချိန် ဘယ်လောက်ရှိလဲ (kg)?",
+  contactName: "ဘွတ်ကင်အတွက် သုံးမည့် အမည်ကို ပြောပြပါ။",
+  contactPhone: "နောက်ဆုံးအနေနဲ့ ဆက်သွယ်ရန် ဖုန်းနံပါတ်ကို ပေးပါ။",
 };
 
 const bookings: (BookingDraft & { psid: string; createdAt: string })[] = [];

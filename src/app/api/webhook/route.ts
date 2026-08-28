@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
         }
       } catch (err) {
         console.error("Error handling event:", err);
-        await sendText(senderId, "Sorry, something went wrong on our end. Please try again.");
+        await sendText(senderId, "တစ်ခုခုမှားယွင်းသွားပါတယ်။ နောက်တစ်ကြိမ် ထပ်ကြိုးစားပေးပါ။");
       }
     }
   }
@@ -76,14 +76,14 @@ async function handlePayload(psid: string, payload: string) {
     return;
   }
   if (payload === "TRACK_SHIPMENT") {
-    await sendText(psid, "Sure — please send me your tracking number (e.g. CGO10001).");
+    await sendText(psid, "ကျေးဇူးပြု၍ သင့်ရဲ့ tracking number ကို ပို့ပေးပါ (ဥပမာ- CGO10001)။");
     return;
   }
   if (payload === "TALK_TO_HUMAN") {
     resetSession(psid);
     await sendText(
       psid,
-      "No problem — a team member will reach out to you here shortly. In the meantime, feel free to describe what you need."
+      "ရပါတယ် — အဖွဲ့ဝင်တစ်ဦးက မကြာမီ ဆက်သွယ်ပါမယ်။ လိုအပ်တာကို ဒီမှာဆက်ပြောပြနိုင်ပါတယ်။"
     );
     return;
   }
@@ -102,7 +102,7 @@ async function handleMessage(psid: string, text: string) {
   }
   if (lower === "cancel") {
     resetSession(psid);
-    await sendText(psid, "Okay, cancelled. Type \"menu\" any time to see what I can help with.");
+    await sendText(psid, "ရပ်လိုက်ပါပြီ။ ဘာများကူညီပေးရမလဲသိချင်ရင် \"menu\" လို့ ပို့ပေးပါ။");
     return;
   }
 
@@ -115,7 +115,7 @@ async function handleMessage(psid: string, text: string) {
   // Intent: booking / quote
   if (/\b(book|booking|quote|quotation|ship\b|shipment request)\b/.test(lower)) {
     startBooking(psid);
-    await sendText(psid, "Great, let's get your shipment booked. " + BOOKING_PROMPTS.origin);
+    await sendText(psid, "ကောင်းပါတယ်၊ ကုန်ပစ္စည်းပို့ဆောင်မှု ဘွတ်ကင်စလိုက်ကြရအောင်။ " + BOOKING_PROMPTS.origin);
     return;
   }
 
@@ -123,19 +123,19 @@ async function handleMessage(psid: string, text: string) {
   const trackingNumber = extractTrackingNumber(trimmed);
   if (trackingNumber || /\btrack\b/.test(lower)) {
     if (!trackingNumber) {
-      await sendText(psid, "Sure — please send me your tracking number (e.g. CGO10001).");
+      await sendText(psid, "ကျေးဇူးပြု၍ သင့်ရဲ့ tracking number ကို ပို့ပေးပါ (ဥပမာ- CGO10001)။");
       return;
     }
     const result = lookupTracking(trackingNumber);
     if (result) {
       await sendText(
         psid,
-        `Tracking ${result.trackingNumber}: ${result.status} at ${result.location}. ETA ${result.eta}.`
+        `Tracking ${result.trackingNumber}: အခြေအနေ - ${result.status}၊ တည်နေရာ - ${result.location}။ မျှော်မှန်းရောက်ချိန် ${result.eta}။`
       );
     } else {
       await sendText(
         psid,
-        `I couldn't find a shipment with tracking number "${trackingNumber}". Please double-check the number, or type "menu" for other options.`
+        `"${trackingNumber}" ဆိုတဲ့ tracking number ကို ရှာမတွေ့ပါ။ ပြန်စစ်ပေးပါ၊ (သို့) "menu" ပို့ပြီး အခြားရွေးချယ်စရာများ ကြည့်ပါ။`
       );
     }
     return;
@@ -151,7 +151,7 @@ async function continueBooking(psid: string, text: string) {
   const step = session.bookingStep;
   if (!step || !session.booking) {
     resetSession(psid);
-    await sendText(psid, "Let's start over — type \"book\" to begin a booking.");
+    await sendText(psid, "အစကနေပြန်စလိုက်ကြရအောင် — ဘွတ်ကင်စရန် \"book\" လို့ ပို့ပေးပါ။");
     return;
   }
 
@@ -168,14 +168,14 @@ async function continueBooking(psid: string, text: string) {
   resetSession(psid);
   await sendText(
     psid,
-    "Thanks! Here's a summary of your request — our team will review it and contact you shortly to confirm pricing and pickup time."
+    "ကျေးဇူးတင်ပါတယ်! သင့်ရဲ့ တောင်းဆိုချက်ကို ရရှိပါပြီ — ဈေးနှုန်းနဲ့ ယူသွားမည့်အချိန်ကို အတည်ပြုဖို့ အဖွဲ့ဝင်တစ်ဦးက မကြာမီ ဆက်သွယ်ပါမယ်။"
   );
 }
 
 async function sendMainMenu(psid: string) {
-  await sendQuickReplies(psid, "Hi! How can I help you today?", [
-    { title: "📦 Track a shipment", payload: "TRACK_SHIPMENT" },
-    { title: "🚚 Book / get a quote", payload: "START_BOOKING" },
-    { title: "🧑 Talk to a person", payload: "TALK_TO_HUMAN" },
+  await sendQuickReplies(psid, "မင်္ဂလာပါ! ဘာများကူညီပေးရမလဲ?", [
+    { title: "📦 ကုန်ပစ္စည်းလိုက်ကြည့်ရန်", payload: "TRACK_SHIPMENT" },
+    { title: "🚚 ဘွတ်ကင် / ဈေးနှုန်းယူရန်", payload: "START_BOOKING" },
+    { title: "🧑 လူသားနှင့်ပြောရန်", payload: "TALK_TO_HUMAN" },
   ]);
 }
