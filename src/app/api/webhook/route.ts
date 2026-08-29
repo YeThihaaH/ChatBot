@@ -15,7 +15,7 @@ import {
 } from "@/lib/session";
 import { lookupTracking, extractTrackingNumber } from "@/lib/tracking";
 import { generateAssistantReply } from "@/lib/ai";
-import { computeQuote, CATEGORY_LABELS, type Category } from "@/lib/pricing";
+import { computeQuote, type Category } from "@/lib/pricing";
 
 export const runtime = "nodejs";
 
@@ -206,19 +206,26 @@ async function continueBooking(psid: string, text: string) {
 
 async function sendMainMenu(psid: string) {
   await sendQuickReplies(psid, "မင်္ဂလာပါ! ဘာများကူညီပေးရမလဲ?", [
-    { title: "📦 ကုန်ပစ္စည်းလိုက်ကြည့်ရန်", payload: "TRACK_SHIPMENT" },
-    { title: "💰 ဈေးနှုန်းတွက်ရန်", payload: "START_QUOTE" },
-    { title: "🚚 ဘွတ်ကင်လုပ်ရန်", payload: "START_BOOKING" },
+    { title: "📦 ပစ္စည်းလိုက်ရန်", payload: "TRACK_SHIPMENT" },
+    { title: "💰 ဈေးနှုန်းရန်", payload: "START_QUOTE" },
+    { title: "🚚 ဘွတ်ကင်ရန်", payload: "START_BOOKING" },
     { title: "🧑 လူသားနှင့်ပြောရန်", payload: "TALK_TO_HUMAN" },
   ]);
 }
 
 async function sendCategoryOptions(psid: string) {
-  await sendQuickReplies(psid, "ပစ္စည်းအမျိုးအစား ဘယ်ဟာလဲ?", [
-    { title: CATEGORY_LABELS.ordinary, payload: "QUOTE_CAT_ORDINARY" },
-    { title: CATEGORY_LABELS.electronics_medicine, payload: "QUOTE_CAT_ELECTRONICS" },
-    { title: CATEGORY_LABELS.shoes_toys_cosmetics, payload: "QUOTE_CAT_SHOES" },
-  ]);
+  await sendQuickReplies(
+    psid,
+    "ပစ္စည်းအမျိုးအစား ဘယ်ဟာလဲ?\n\n" +
+      "① ရိုးရိုးကုန် — အဝတ်၊ စားစရာစသည်\n" +
+      "② အီလက်ထရောနစ်/ဆေးဝါး\n" +
+      "③ ဖိနပ်၊ ကစားစရာ၊ Blind box၊ အလှကုန်",
+    [
+      { title: "① ရိုးရိုးကုန်", payload: "QUOTE_CAT_ORDINARY" },
+      { title: "② အီလက်ထရောနစ်/ဆေး", payload: "QUOTE_CAT_ELECTRONICS" },
+      { title: "③ ဖိနပ်/ကစားစရာ", payload: "QUOTE_CAT_SHOES" },
+    ]
+  );
 }
 
 function parseNumber(text: string): number | null {
