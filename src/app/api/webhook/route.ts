@@ -206,10 +206,10 @@ async function continueBooking(psid: string, text: string) {
 
 async function sendMainMenu(psid: string) {
   await sendQuickReplies(psid, "မင်္ဂလာပါ! ဘာများကူညီပေးရမလဲ?", [
-    { title: "📦 ပစ္စည်းလိုက်ရန်", payload: "TRACK_SHIPMENT" },
-    { title: "💰 ဈေးနှုန်းရန်", payload: "START_QUOTE" },
-    { title: "🚚 ဘွတ်ကင်ရန်", payload: "START_BOOKING" },
-    { title: "🧑 လူသားနှင့်ပြောရန်", payload: "TALK_TO_HUMAN" },
+    { title: "📦 Track", payload: "TRACK_SHIPMENT" },
+    { title: "💰 Get a Quote", payload: "START_QUOTE" },
+    { title: "🚚 Book", payload: "START_BOOKING" },
+    { title: "🧑 Talk to Human", payload: "TALK_TO_HUMAN" },
   ]);
 }
 
@@ -217,13 +217,13 @@ async function sendCategoryOptions(psid: string) {
   await sendQuickReplies(
     psid,
     "ပစ္စည်းအမျိုးအစား ဘယ်ဟာလဲ?\n\n" +
-      "① ရိုးရိုးကုန် — အဝတ်၊ စားစရာစသည်\n" +
-      "② အီလက်ထရောနစ်/ဆေးဝါး\n" +
-      "③ ဖိနပ်၊ ကစားစရာ၊ Blind box၊ အလှကုန်",
+      "① Ordinary — အဝတ်၊ စားစရာစသည်\n" +
+      "② Electronics/Medicine — အီလက်ထရောနစ်/ဆေးဝါး\n" +
+      "③ Shoes/Toys/Cosmetics — ဖိနပ်၊ ကစားစရာ၊ Blind box၊ အလှကုန်",
     [
-      { title: "① ရိုးရိုးကုန်", payload: "QUOTE_CAT_ORDINARY" },
-      { title: "② အီလက်ထရောနစ်/ဆေး", payload: "QUOTE_CAT_ELECTRONICS" },
-      { title: "③ ဖိနပ်/ကစားစရာ", payload: "QUOTE_CAT_SHOES" },
+      { title: "① Ordinary", payload: "QUOTE_CAT_ORDINARY" },
+      { title: "② Electronics/Med", payload: "QUOTE_CAT_ELECTRONICS" },
+      { title: "③ Shoes/Toys/Cosm", payload: "QUOTE_CAT_SHOES" },
     ]
   );
 }
